@@ -10,8 +10,8 @@
   <p><%= f.select :dyngroups, options_for_dyngroups %>
     <span id="dyngroups-cache-ttl"><%= f.text_field :dyngroups_cache_ttl, :required => true, :size => 5 %> <%= l(:label_minutes) %></span>
   </p>
-  <div class="paragraph">
-    <label><%= l(:field_user_group_fields) %></label>
+  <fieldset class="box" id="user_group_fields">
+    <legend><%= l(:field_user_group_fields) %></legend>
     <div class="autoscroll">
     <table class="list fields-user-group">
     <thead>
@@ -60,5 +60,5 @@
     </tbody>
     </table>
     </div>
-  </div>
+  </fieldset>
 </div>

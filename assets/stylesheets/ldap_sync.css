@@ -22,7 +22,13 @@ tr.ldap_setting.disabled { opacity: 0.6; }
 
 /* Dynamic groups: the cache TTL field is only shown for 'enabled with ttl' */
 #dyngroups-cache-ttl { display: none; }
-#dyngroups-cache-ttl label { float: none; margin-left: 25px; margin-right: 3px; }
+
+/* Grouped sections inside the settings tabs: core sets fieldset margin to 0,
+   so give the boxed sections an explicit vertical gap on both sides */
+fieldset#ldap_attributes, fieldset#user_group_fields {
+  margin-block-start: 1.25em;
+  margin-block-end: 0.5em;
+}
 
 /* The result of the connection/synchronization test */
 pre#test-result { white-space: pre-wrap; word-wrap: break-word; }
