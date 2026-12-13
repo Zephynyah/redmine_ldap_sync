@@ -19,6 +19,10 @@ class LdapSetting
   include Redmine::SafeAttributes
   include Redmine::I18n
 
+  # Defined here as well, because this class body may be evaluated before the
+  # User infector ran (Zeitwerk eager load order).
+  User::STANDARD_FIELDS = %w( firstname lastname mail ) unless User.const_defined?(:STANDARD_FIELDS)
+
   include ActiveModel::Validations
   include ActiveModel::Validations::Callbacks
   include ActiveModel::Conversion
