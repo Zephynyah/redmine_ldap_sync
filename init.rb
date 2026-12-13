@@ -11,7 +11,7 @@ Redmine::Plugin.register :redmine_ldap_sync do
 
   settings default: HashWithIndifferentAccess.new()
   menu :admin_menu, :ldap_sync, { :controller => 'ldap_settings', :action => 'index' }, :caption => :label_ldap_synchronization,
-                    :html => {:class => 'icon icon-ldap-sync'}
+                    :icon => 'server-authentication'
 end
 
 # lib/ldap_sync/core_ext patches third-party classes (Net::LDAP,
