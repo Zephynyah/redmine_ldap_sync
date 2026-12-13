@@ -4,12 +4,36 @@
 
 <h2><%= link_to l(:label_ldap_servers), ldap_settings_path %> &#187; <%=h @ldap_setting.name %></h2>
 
-<%= labelled_form_for @ldap_setting, :html => {:class => 'tabular'} do |f| -%>
+<% current_tab = params[:tab].present? ? params[:tab] : 'LdapSettings' %>
 
-  <%= render_tabs ldap_setting_tabs(f) %>
+<div class="tabs">
+  <ul>
+    <% ldap_setting_tabs(nil).each do |tab| %>
+      <li><%= link_to l(tab[:label]), "#tab-#{tab[:name]}", :id => "tab-#{tab[:name]}",
+              :class => tab[:name] == current_tab ? 'selected' : nil %></li>
+    <% end %>
+  </ul>
+</div>
 
-  <%= submit_tag l(:button_save), :id => 'commit-save' %>
+<%# LdapSettings + SynchronizationActions + Test share the main form %>
+<%= labelled_form_for @ldap_setting, :html => {:class => 'tabular', :id => 'ldap-main-form'} do |f| -%>
+  <% ldap_setting_tabs(f).each do |tab| %>
+    <% next if tab[:name] == 'Schedule' %>
+    <div id="tab-content-<%= tab[:name] %>" class="tab-content"
+         style="<%= 'display:none;' unless tab[:name] == current_tab %>">
+      <%= render :partial => tab[:partial], :locals => {:tab => tab} %>
+    </div>
+  <% end %>
+  <p id="main-form-submit" style="<%= 'display:none;' if current_tab == 'Schedule' %>">
+    <%= submit_tag l(:button_save), :id => 'commit-save' %>
+  </p>
 <% end -%>
+
+<%# Schedule tab has its own form (kept outside the main form) %>
+<div id="tab-content-Schedule" class="tab-content"
+     style="<%= 'display:none;' unless current_tab == 'Schedule' %>">
+  <%= render :partial => 'schedule', :locals => {:tab => {:name => 'Schedule'}} %>
+</div>
 
 <% html_title(l(:label_ldap_synchronization)) -%>
 

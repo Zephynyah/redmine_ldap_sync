@@ -4,9 +4,9 @@ Redmine::Plugin.register :redmine_ldap_sync do
   name 'Redmine LDAP Sync'
   author 'Ricardo Santos'
   author_url 'https://github.com/thorin'
-  description 'Syncs users and groups with ldap'
+  description 'Synchronizes Redmine users and groups with LDAP/Active Directory. Redmine 7 / Rails 8 compatible.'
   url 'https://github.com/Zephynyah/redmine_ldap_sync'
-  version '3.0.0'
+  version '3.1.0'
   requires_redmine version_or_higher: '7.0'
 
   settings default: HashWithIndifferentAccess.new()

@@ -20,7 +20,7 @@ class LdapSettingsController < ApplicationController
   menu_item :ldap_sync
 
   before_action :require_admin
-  before_action :find_ldap_setting, :only => [:show, :edit, :update, :test, :enable, :disable]
+  before_action :find_ldap_setting, :only => [:show, :edit, :update, :test, :enable, :disable, :update_schedule, :run_now]
   before_action :update_ldap_setting_from_params, :only => [:edit, :update, :test]
 
   if respond_to? :skip_before_action
@@ -104,6 +104,48 @@ class LdapSettingsController < ApplicationController
       else
         format.html { render 'edit' }
       end
+    end
+  end
+
+  # PUT /ldap_settings/1/update_schedule
+  def update_schedule
+    if @ldap_setting.save_schedule(params[:schedule])
+      flash[:notice] = l(:text_schedule_successfully_updated)
+    else
+      flash[:error] = @ldap_setting.errors.full_messages.to_sentence
+    end
+    redirect_to edit_ldap_setting_path(@ldap_setting, :tab => 'Schedule')
+  end
+
+  # PUT /ldap_settings/1/run_now
+  def run_now
+    result = []
+    begin
+      source = @ldap_setting.auth_source_ldap
+      AuthSourceLdap.running_rake! if AuthSourceLdap.respond_to?(:running_rake!)
+
+      result << "Starting manual sync for '#{source.name}'..."
+      result << ''
+      result << '-- Groups --'
+      source.sync_groups
+      result << 'Groups synchronized OK'
+      result << ''
+      result << '-- Users --'
+      source.sync_users
+      result << 'Users synchronized OK'
+      result << ''
+      result << 'Sync completed successfully.'
+
+      next_run = LdapSync::Scheduler.next_run_for(@ldap_setting)
+      @ldap_setting.update_schedule_timestamps!(Time.current, next_run)
+    rescue => e
+      result << "Error: #{e.message}"
+      Rails.logger.error("LdapSync manual run error: #{e.message}\n#{e.backtrace.first(5).join("\n  ")}")
+    end
+
+    @result = result.join("\n")
+    respond_to do |format|
+      format.text
     end
   end
 

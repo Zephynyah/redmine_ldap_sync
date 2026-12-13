@@ -34,6 +34,7 @@ class LdapSetting
   CLASS_NAMES = %w( class_user class_group )
   FLAGS = %w( create_groups create_users active )
   COMBOS = %w( group_membership nested_groups sync_on_login dyngroups users_search_scope )
+  SCHEDULE_FIELDS = %w( schedule_enabled schedule_frequency schedule_hour schedule_minute schedule_next_run_at schedule_last_run_at )
   OTHERS = %w( account_locked_test user_fields_to_sync group_fields_to_sync user_ldap_attrs group_ldap_attrs fixed_group admin_group required_group group_search_filter groupname_pattern groups_base_dn dyngroups_cache_ttl )
 
   validates_presence_of :auth_source_ldap_id
@@ -67,8 +68,8 @@ class LdapSetting
   attribute_method_affix :prefix => 'has_', :suffix => '?'
   attribute_method_suffix '?', '='
 
-  safe_attributes *(LDAP_ATTRIBUTES + CLASS_NAMES + FLAGS + COMBOS + OTHERS)
-  define_attribute_methods LDAP_ATTRIBUTES + CLASS_NAMES + FLAGS + COMBOS + OTHERS
+  safe_attributes *(LDAP_ATTRIBUTES + CLASS_NAMES + FLAGS + COMBOS + OTHERS + SCHEDULE_FIELDS)
+  define_attribute_methods LDAP_ATTRIBUTES + CLASS_NAMES + FLAGS + COMBOS + OTHERS + SCHEDULE_FIELDS
 
   [:login, *User::STANDARD_FIELDS].each {|f| module_eval("def #{f}; auth_source_ldap.attr_#{f}; end") }
 
@@ -142,6 +143,51 @@ class LdapSetting
 
   def sync_fields_on_login?
     has_sync_on_login?
+  end
+
+  # --- Scheduling ---
+
+  # Validates and persists the schedule attributes coming from the Schedule tab.
+  # Only the schedule fields are validated/persisted: the tab must stay usable
+  # even while the rest of the LDAP configuration is still incomplete.
+  def save_schedule(attrs)
+    attrs = attrs.to_unsafe_h if attrs.respond_to?(:to_unsafe_h) # ActionController::Parameters
+    attrs = (attrs || {}).with_indifferent_access.slice(*SCHEDULE_FIELDS)
+
+    freq = attrs['schedule_frequency'].to_s
+    unless freq.blank? || LdapSync::Scheduler::FREQUENCIES.key?(freq)
+      errors.add :schedule_frequency, :inclusion
+      return false
+    end
+
+    SCHEDULE_FIELDS.each do |field|
+      value = attrs[field]
+      value = [true, '1'].include?(value) if field == 'schedule_enabled'
+      send("#{field}=", value)
+    end
+
+    self.settings = settings.merge(@attributes.slice(*SCHEDULE_FIELDS))
+
+    # Arm the schedule immediately after enabling so the scheduler has a
+    # due time even before the first manual run
+    if schedule_enabled? && schedule_next_run_at.blank?
+      update_schedule_timestamps!(nil, LdapSync::Scheduler.next_run_for(self))
+    end
+
+    true
+  end
+
+  # Persists the last/next run timestamps (skips validation on purpose:
+  # it is called by the scheduler and by the manual run). Updating
+  # schedule_next_run_at first is what keeps parallel Puma workers from
+  # running the same sync twice.
+  def update_schedule_timestamps!(last_run_at, next_run_at)
+    timestamps = {
+      'schedule_last_run_at' => last_run_at && last_run_at.utc.iso8601,
+      'schedule_next_run_at' => next_run_at && next_run_at.utc.iso8601
+    }
+    self.settings = settings.merge(timestamps)
+    @attributes.merge!(timestamps)
   end
 
   # Returns the evaluated proc of the account disabled test

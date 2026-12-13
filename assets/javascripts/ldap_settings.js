@@ -85,4 +85,93 @@ $(function() {
     .bind('ajax:success', function(event, data) {
       $('#test-result').text(data);
     });
+
+  // ---- Schedule tab ------------------------------------------------------
+  function scheduleHints() {
+    var $freq = $('#schedule_frequency');
+    if (!$freq.length || !$freq.data('hints')) return {};
+    var hints = $freq.data('hints');
+    return typeof hints === 'string' ? $.parseJSON(hints) : hints;
+  }
+
+  function updateScheduleUI() {
+    var $freq = $('#schedule_frequency');
+    if (!$freq.length) return;
+    var freq = $freq.val();
+
+    if (freq === 'every_15_min' || freq === 'every_30_min') {
+      $('#schedule-time-options').hide();
+    } else {
+      $('#schedule-time-options').show();
+    }
+
+    if (freq === 'hourly') {
+      $('#schedule-hour-select').hide();
+      $('#schedule-hour-colon').hide();
+    } else {
+      $('#schedule-hour-select').show();
+      $('#schedule-hour-colon').show();
+    }
+
+    $('#schedule-time-hint').text(scheduleHints()[freq] || '');
+  }
+
+  $('#schedule_enabled').bind('change', function() {
+    if ($(this).is(':checked')) {
+      $('#schedule-options').show();
+    } else {
+      $('#schedule-options').hide();
+    }
+  });
+
+  $('#schedule_frequency').bind('change keyup', updateScheduleUI);
+  updateScheduleUI();
+
+  // ---- Manual "Run now" --------------------------------------------------
+  $('#run-now-btn').bind('click', function(e) {
+    e.preventDefault();
+    var $btn = $(this);
+    var url = $btn.data('run-now-url');
+    if (!url) return;
+
+    var token = $('meta[name="csrf-token"]').attr('content');
+
+    $('#run-now-output').text('');
+    $('#run-now-result').show();
+    $('#run-now-output').text('Starting sync...');
+    $('#run-now-spinner').show();
+    $btn.css('pointer-events', 'none');
+
+    $.ajax({
+      url: url,
+      method: 'PUT',
+      dataType: 'text',
+      headers: { 'X-CSRF-Token': token },
+      success: function(data) { $('#run-now-output').text(data || 'No result'); },
+      error: function(xhr) { $('#run-now-output').text('Error: HTTP ' + xhr.status); },
+      complete: function() {
+        $('#run-now-spinner').hide();
+        $btn.css('pointer-events', '');
+      }
+    });
+  });
+
+  // ---- Tab switching (the Schedule tab lives outside the main form) ------
+  $('.tabs a[id^="tab-"]').bind('click', function() {
+    var tabName = $(this).attr('id').substring(4);
+
+    $('.tab-content').hide();
+    $('#tab-content-' + tabName).show();
+
+    if (tabName === 'Schedule') {
+      $('#main-form-submit').hide();
+    } else {
+      $('#main-form-submit').show();
+    }
+
+    $('.tabs a').removeClass('selected');
+    $(this).addClass('selected');
+    updateScheduleUI();
+    return false;
+  });
 });

@@ -32,6 +32,7 @@ module LdapSettingsHelper
     [
       {:name => 'LdapSettings', :partial => 'ldap_settings', :label => :label_ldap_settings, :form => form},
       {:name => 'SynchronizationActions', :partial => 'synchronization_actions', :label => :label_synchronization_actions, :form => form},
+      {:name => 'Schedule', :partial => 'schedule', :label => :label_schedule, :form => form},
       {:name => 'Test', :partial => 'test', :label => :label_test, :form => form}
     ]
   end
@@ -72,6 +73,28 @@ module LdapSettingsHelper
       [l(:option_users_search_subtree), :subtree],
       [l(:option_users_search_onelevel), :onelevel]
     ]
+  end
+
+  def options_for_schedule_frequency
+    [
+      [l(:option_schedule_every_15_min), 'every_15_min'],
+      [l(:option_schedule_every_30_min), 'every_30_min'],
+      [l(:option_schedule_hourly),       'hourly'],
+      [l(:option_schedule_daily),        'daily']
+    ]
+  end
+
+  def options_for_schedule_hour
+    (0..23).map { |h| [format('%02d', h), h] }
+  end
+
+  def options_for_schedule_minute
+    (0..59).map { |m| [format('%02d', m), m] }
+  end
+
+  def format_schedule_time(value)
+    time = (Time.zone || Time).parse(value.to_s) rescue nil
+    time ? time.localtime.strftime('%Y-%m-%d %H:%M') : value
   end
 
   def group_fields

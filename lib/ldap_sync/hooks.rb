@@ -23,5 +23,16 @@ module LdapSync
     	stylesheet_link_tag 'ldap_sync.css', :plugin => 'redmine_ldap_sync'
     end
 
+    # Request-triggered scheduler: checks for due synchronizations on every
+    # page render (the next-run timestamp stored in the plugin settings keeps
+    # parallel workers from running the same sync twice).
+    def view_layouts_base_body_bottom(context = { })
+      LdapSync::Scheduler.check_and_run_all
+      ''
+    rescue => e
+      Rails.logger.error("LdapSync scheduler hook failed: #{e.message}")
+      ''
+    end
+
   end
 end

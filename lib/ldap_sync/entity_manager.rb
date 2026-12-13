@@ -285,7 +285,15 @@ module LdapSync::EntityManager
     def find_user(ldap, login, attrs, &block)
       user_filter = Net::LDAP::Filter.eq( :objectclass, setting.class_user )
       user_filter &= setting.ldap_filter if setting.filter.present?
-      login_filter = Net::LDAP::Filter.eq( setting.login, login )
+      # Accept both the plain login (e.g. sAMAccountName) and the UPN form
+      # (user@domain.com): when the given login carries no '@', also match
+      # the short account name so either form works.
+      login_filter = if login !~ /@/
+        Net::LDAP::Filter.eq( setting.login, login ) |
+        Net::LDAP::Filter.eq( :samaccountname, login )
+      else
+        Net::LDAP::Filter.eq( setting.login, login )
+      end
 
       result = ldap_search(ldap, {base: setting.base_dn,
                             filter: user_filter & login_filter,
